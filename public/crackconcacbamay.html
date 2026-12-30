@@ -8,7 +8,7 @@
 :root{--bg:#141210;--panel:#1c1916;--ink:#f0e6dc;--dim:#a08a78;--accent:#e07830;--line:#3a2e24;--field:#221d18;--ok:#5cb85c;--danger:#d9534f}
 *{box-sizing:border-box}
 body{margin:0;padding:32px 16px;background:var(--bg);color:var(--ink);font-family:"Segoe UI",Arial,sans-serif;font-size:14px}
-.wrap{max-width:900px;margin:0 auto}
+.wrap{max-width:960px;margin:0 auto}
 h1{margin:0 0 4px;font-size:24px;font-weight:600}
 .sub{color:var(--dim);font-size:13px;margin-bottom:28px}
 h2{font-size:13px;letter-spacing:1.5px;color:var(--dim);text-transform:uppercase;border-bottom:1px solid var(--line);padding-bottom:8px;margin:28px 0 14px}
@@ -51,11 +51,11 @@ td button{padding:5px 10px;font-size:12px;margin-right:4px}
     <tbody id="keysTbody"></tbody>
   </table>
 
-  <h2>Tải lên File EXE / Folder (ZIP)</h2>
+  <h2>Tải lên Folder (ZIP)</h2>
   <div class="row">
     <div style="flex:1 1 200px"><label style="display:block;font-size:11px;color:var(--dim);margin-bottom:4px">Tên hiển thị</label>
       <input type="text" id="pkgName" placeholder="KeyA-Pack" style="width:100%"></div>
-    <div><label style="display:block;font-size:11px;color:var(--dim);margin-bottom:4px">Entry (file chạy)</label>
+    <div><label style="display:block;font-size:11px;color:var(--dim);margin-bottom:4px">Entry</label>
       <input type="text" id="pkgEntry" value="Launcher.exe" style="width:140px"></div>
     <div><label style="display:block;font-size:11px;color:var(--dim);margin-bottom:4px">Chọn ZIP</label>
       <input type="file" id="pkgFile" accept=".zip"></div>
@@ -63,7 +63,7 @@ td button{padding:5px 10px;font-size:12px;margin-right:4px}
   </div>
   <div id="uploadMsg" class="msg hidden"></div>
 
-  <h2>Danh sách File EXE / Folder</h2>
+  <h2>Danh sách Payload</h2>
   <table>
     <thead><tr><th>ID</th><th>Tên</th><th>Tên file</th><th>Kiểu</th><th>Entry</th><th>Ngày tải</th><th>Hành động</th></tr></thead>
     <tbody id="payloadTbody"></tbody>
@@ -126,13 +126,11 @@ async function loadPayloads() {
 async function createKeys() {
   const days = parseInt(document.getElementById("days").value)||30;
   const count = parseInt(document.getElementById("count").value)||1;
-  for (let i=0;i<count;i++) {
-    await api("/api/admin/keys", {
-      method:"POST",
-      headers:{"Content-Type":"application/json"},
-      body: JSON.stringify({days})
-    });
-  }
+  await api("/api/admin/keys", {
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body: JSON.stringify({days, count})
+  });
   await loadKeys();
 }
 
