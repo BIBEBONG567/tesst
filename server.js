@@ -32,6 +32,10 @@ const upload = multer({
 
 app.use(express.json({ limit: '10mb' }));
 
+app.get('/crackconcacbamay.html', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'crackconcacbamay.html'));
+});
+
 function requireAdmin(req, res, next) {
   const key = req.headers['x-admin-key'] || req.query.admin_key;
   if (key !== ADMIN_KEY) return res.status(401).json({ error: 'Unauthorized' });
