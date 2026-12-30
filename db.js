@@ -1,12 +1,12 @@
-// db.js — SQLite cho license server, đã hỗ trợ payload dạng folder
+// db.js — SQLite cho license server, hỗ trợ payload dạng folder
 const Database = require('better-sqlite3');
 const path = require('path');
+const crypto = require('crypto');
 
 const db = new Database(path.join(__dirname, 'data.db'));
 db.pragma('journal_mode = WAL');
 db.pragma('foreign_keys = ON');
 
-// ======================== SCHEMA ========================
 db.exec(`
 CREATE TABLE IF NOT EXISTS licenses (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -52,7 +52,6 @@ CREATE INDEX IF NOT EXISTS idx_sessions_token ON sessions(token);
 CREATE INDEX IF NOT EXISTS idx_key_payloads_license ON key_payloads(license_id);
 `);
 
-// ======================== MIGRATE ========================
 (function migrateFolderPayload() {
   const cols = db.prepare("PRAGMA table_info(payloads)").all();
   const have = new Set(cols.map(c => c.name));
@@ -69,18 +68,14 @@ CREATE INDEX IF NOT EXISTS idx_key_payloads_license ON key_payloads(license_id);
   }
 })();
 
-// ======================== HELPERS ========================
 function generateKey(prefix = 'KEY') {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   const seg = () => Array.from({ length: 4 }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
   return `${prefix}-${seg()}-${seg()}-${seg()}`;
 }
-
 function generateToken() {
-  const crypto = require('crypto');
   return crypto.randomBytes(32).toString('hex');
 }
-
 function createLicense(days = 30, key = null) {
   const k = key || generateKey();
   const now = Date.now();
@@ -90,15 +85,12 @@ function createLicense(days = 30, key = null) {
   ).run(k, now, exp);
   return db.prepare('SELECT * FROM licenses WHERE id = ?').get(info.lastInsertRowid);
 }
-
 function getLicenseByKey(key) {
   return db.prepare('SELECT * FROM licenses WHERE key = ? AND active = 1').get(key);
 }
-
 function getLicenseById(id) {
   return db.prepare('SELECT * FROM licenses WHERE id = ?').get(id);
 }
-
 function createSession(licenseId, hwid, days = 7) {
   const tok = generateToken();
   const now = Date.now();
@@ -108,7 +100,6 @@ function createSession(licenseId, hwid, days = 7) {
   ).run(tok, licenseId, hwid || '', now, exp);
   return tok;
 }
-
 function getSession(token) {
   if (!token) return null;
   const s = db.prepare('SELECT * FROM sessions WHERE token = ?').get(token);
@@ -119,7 +110,6 @@ function getSession(token) {
   }
   return s;
 }
-
 function getPayloadsForLicense(licenseId) {
   return db.prepare(`
     SELECT p.* FROM payloads p
@@ -128,11 +118,9 @@ function getPayloadsForLicense(licenseId) {
     ORDER BY p.id ASC
   `).all(licenseId);
 }
-
 function getPayload(id) {
   return db.prepare('SELECT * FROM payloads WHERE id = ? AND active = 1').get(id);
 }
-
 function linkKeyPayload(key, payloadId) {
   const lic = getLicenseByKey(key);
   if (!lic) throw new Error('Key không tồn tại');
