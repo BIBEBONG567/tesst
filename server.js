@@ -14,17 +14,6 @@ const {
   getPayload,
   linkKeyPayload,
 } = require('./db');
-const upload = multer({
-  dest: tmpDir,
-  limits: { fileSize: 300 * 1024 * 1024 },
-});
-
-app.use(express.json({ limit: '10mb' }));
-app.use(express.static(path.join(__dirname, 'public')));
-app.get('/crackconcacbamay.html', (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'crackconcacbamay.html'));
-});
-
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -43,6 +32,8 @@ const upload = multer({
 
 app.use(express.json({ limit: '10mb' }));
 
+// ---- Static files: serve /public ----
+app.use(express.static(path.join(__dirname, 'public')));
 app.get('/crackconcacbamay.html', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'crackconcacbamay.html'));
 });
@@ -265,7 +256,7 @@ app.get('/api/health', (req, res) => {
 });
 
 app.get('/', (req, res) => {
-  res.json({ ok: true, service: 'license-server', version: '2.3' });
+  res.json({ ok: true, service: 'license-server', version: '2.4' });
 });
 
 app.listen(PORT, () => {
