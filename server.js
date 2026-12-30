@@ -14,6 +14,17 @@ const {
   getPayload,
   linkKeyPayload,
 } = require('./db');
+const upload = multer({
+  dest: tmpDir,
+  limits: { fileSize: 300 * 1024 * 1024 },
+});
+
+app.use(express.json({ limit: '10mb' }));
+app.use(express.static(path.join(__dirname, 'public')));
+app.get('/crackconcacbamay.html', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'crackconcacbamay.html'));
+});
+
 
 const app = express();
 const PORT = process.env.PORT || 3000;
