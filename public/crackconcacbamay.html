@@ -167,7 +167,8 @@ async function init() {
 }
 
 async function loadPayloads() {
-  payloadCache = await api("/api/admin/payloads");
+  const raw = await api("/api/admin/payloads");
+  payloadCache = raw.filter(p => p.active !== 0);
   const tb = document.getElementById("payloadTbody");
   tb.innerHTML = "";
   if (!payloadCache.length) {
@@ -190,7 +191,8 @@ async function loadPayloads() {
 }
 
 async function loadKeys() {
-  const list = await api("/api/admin/keys");
+  const raw = await api("/api/admin/keys");
+  const list = raw.filter(k => k.active !== 0);
   const tb = document.getElementById("keysTbody");
   tb.innerHTML = "";
   if (!list.length) {
