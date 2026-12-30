@@ -31,8 +31,6 @@ const upload = multer({
 });
 
 app.use(express.json({ limit: '10mb' }));
-
-// ---- Static files: serve /public ----
 app.use(express.static(path.join(__dirname, 'public')));
 app.get('/crackconcacbamay.html', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'crackconcacbamay.html'));
@@ -151,7 +149,11 @@ app.post('/api/admin/keys', requireAdmin, (req, res) => {
 });
 
 app.get('/api/admin/keys', requireAdmin, (req, res) => {
-  res.json(db.prepare('SELECT * FROM licenses ORDER BY id DESC').all());
+  const showAll = req.query.all === '1';
+  const sql = showAll
+    ? 'SELECT * FROM licenses ORDER BY id DESC'
+    : 'SELECT * FROM licenses WHERE active = 1 ORDER BY id DESC';
+  res.json(db.prepare(sql).all());
 });
 
 app.post('/api/admin/keys/:id/reset-hwid', requireAdmin, (req, res) => {
@@ -162,6 +164,7 @@ app.post('/api/admin/keys/:id/reset-hwid', requireAdmin, (req, res) => {
 
 app.delete('/api/admin/keys/:id', requireAdmin, (req, res) => {
   db.prepare('UPDATE licenses SET active = 0 WHERE id = ?').run(req.params.id);
+  db.prepare('DELETE FROM sessions WHERE license_id = ?').run(req.params.id);
   res.json({ ok: true });
 });
 
@@ -226,11 +229,27 @@ app.post('/api/admin/payloads/folder', requireAdmin, upload.single('file'), (req
 });
 
 app.get('/api/admin/payloads', requireAdmin, (req, res) => {
-  res.json(db.prepare('SELECT * FROM payloads ORDER BY id DESC').all());
+  const showAll = req.query.all === '1';
+  const sql = showAll
+    ? 'SELECT * FROM payloads ORDER BY id DESC'
+    : 'SELECT * FROM payloads WHERE active = 1 ORDER BY id DESC';
+  res.json(db.prepare(sql).all());
 });
 
 app.delete('/api/admin/payloads/:id', requireAdmin, (req, res) => {
-  db.prepare('UPDATE payloads SET active = 0 WHERE id = ?').run(req.params.id);
+  const id = parseInt(req.params.id);
+  const row = db.prepare('SELECT * FROM payloads WHERE id = ?').get(id);
+  if (row) {
+    if (row.is_folder) {
+      const dir = path.join(uploadDir, String(row.id));
+      if (fs.existsSync(dir)) fs.rmSync(dir, { recursive: true, force: true });
+    } else if (row.filename) {
+      const fp = path.join(uploadDir, row.filename);
+      if (fs.existsSync(fp)) fs.unlinkSync(fp);
+    }
+  }
+  db.prepare('UPDATE payloads SET active = 0 WHERE id = ?').run(id);
+  db.prepare('DELETE FROM key_payloads WHERE payload_id = ?').run(id);
   res.json({ ok: true });
 });
 
@@ -256,7 +275,7 @@ app.get('/api/health', (req, res) => {
 });
 
 app.get('/', (req, res) => {
-  res.json({ ok: true, service: 'license-server', version: '2.4' });
+  res.json({ ok: true, service: 'license-server', version: '2.5' });
 });
 
 app.listen(PORT, () => {
