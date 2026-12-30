@@ -1,4 +1,4 @@
-// server.js — License Server + Payload folder distributor
+// server.js — License Server + Folder Payload Distributor
 const express = require('express');
 const multer = require('multer');
 const path = require('path');
@@ -19,7 +19,8 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 const ADMIN_KEY = process.env.ADMIN_KEY || 'CHANGE_ME_ADMIN_KEY';
 
-const uploadDir = path.join(__dirname, 'uploads');
+const DATA_DIR = process.env.DATA_DIR || __dirname;
+const uploadDir = path.join(DATA_DIR, 'uploads');
 if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
 const tmpDir = path.join(uploadDir, '_tmp');
 if (!fs.existsSync(tmpDir)) fs.mkdirSync(tmpDir, { recursive: true });
@@ -130,16 +131,29 @@ app.get('/api/payload/:id', requireSession, (req, res) => {
 // ================= ADMIN =================
 app.post('/api/admin/keys', requireAdmin, (req, res) => {
   const days = parseInt(req.body.days) || 30;
+  const count = Math.min(parseInt(req.body.count) || 1, 100);
   const key = req.body.key || null;
   try {
-    res.json(createLicense(days, key));
+    const created = [];
+    for (let i = 0; i < count; i++) {
+      created.push(createLicense(days, i === 0 ? key : null));
+    }
+    res.json(count === 1 ? created[0] : created);
   } catch (e) {
     res.status(400).json({ error: e.message });
   }
 });
+
 app.get('/api/admin/keys', requireAdmin, (req, res) => {
   res.json(db.prepare('SELECT * FROM licenses ORDER BY id DESC').all());
 });
+
+app.post('/api/admin/keys/:id/reset-hwid', requireAdmin, (req, res) => {
+  db.prepare('UPDATE licenses SET hwid = "", activated_at = 0 WHERE id = ?')
+    .run(req.params.id);
+  res.json({ ok: true });
+});
+
 app.delete('/api/admin/keys/:id', requireAdmin, (req, res) => {
   db.prepare('UPDATE licenses SET active = 0 WHERE id = ?').run(req.params.id);
   res.json({ ok: true });
@@ -190,7 +204,7 @@ app.post('/api/admin/payloads/folder', requireAdmin, upload.single('file'), (req
   const entryFull = path.join(dir, entry);
   if (!fs.existsSync(entryFull)) {
     return res.status(400).json({
-      error: `Entry "${entry}" not found. Have: ${fs.readdirSync(dir).join(', ')}`,
+      error: `Entry "${entry}" not found in zip. Have: ${fs.readdirSync(dir).join(', ')}`,
     });
   }
 
@@ -208,6 +222,7 @@ app.post('/api/admin/payloads/folder', requireAdmin, upload.single('file'), (req
 app.get('/api/admin/payloads', requireAdmin, (req, res) => {
   res.json(db.prepare('SELECT * FROM payloads ORDER BY id DESC').all());
 });
+
 app.delete('/api/admin/payloads/:id', requireAdmin, (req, res) => {
   db.prepare('UPDATE payloads SET active = 0 WHERE id = ?').run(req.params.id);
   res.json({ ok: true });
@@ -223,18 +238,23 @@ app.post('/api/admin/key-payloads', requireAdmin, (req, res) => {
     res.status(400).json({ error: e.message });
   }
 });
+
 app.get('/api/admin/key-payloads/:key', requireAdmin, (req, res) => {
   const lic = getLicenseByKey(req.params.key);
   if (!lic) return res.status(404).json({ error: 'Key not found' });
   res.json(getPayloadsForLicense(lic.id));
 });
 
+app.get('/api/health', (req, res) => {
+  res.json({ ok: true, time: Date.now() });
+});
+
 app.get('/', (req, res) => {
-  res.json({ ok: true, service: 'license-server', version: '2.2' });
+  res.json({ ok: true, service: 'license-server', version: '2.3' });
 });
 
 app.listen(PORT, () => {
   console.log(`[server] listening on :${PORT}`);
-  console.log(`[server] uploadDir = ${uploadDir}`);
+  console.log(`[server] dataDir = ${DATA_DIR}`);
   console.log(`[server] ADMIN_KEY = ${ADMIN_KEY === 'CHANGE_ME_ADMIN_KEY' ? '(change me!)' : '***'}`);
 });
