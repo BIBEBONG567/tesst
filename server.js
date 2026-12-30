@@ -65,14 +65,14 @@ function safeEntry(entry) {
 // ================= PUBLIC =================
 app.post('/api/activate', (req, res) => {
   const { key, hwid } = req.body || {};
-  if (!key) return res.status(400).json({ error: 'Thiếu key' });
+  if (!key) return res.status(400).json({ error: 'Missing key' });
 
   const lic = getLicenseByKey(key);
-  if (!lic) return res.status(404).json({ error: 'Key không tồn tại' });
-  if (lic.expires_at < Date.now()) return res.status(403).json({ error: 'Key hết hạn' });
+  if (!lic) return res.status(404).json({ error: 'Key not found' });
+  if (lic.expires_at < Date.now()) return res.status(403).json({ error: 'Key expired' });
 
   if (lic.hwid && lic.hwid !== hwid) {
-    return res.status(403).json({ error: 'Key đã gắn với máy khác' });
+    return res.status(403).json({ error: 'Key is bound to another machine' });
   }
   if (!lic.hwid && hwid) {
     db.prepare('UPDATE licenses SET hwid = ?, activated_at = ? WHERE id = ?')
@@ -95,27 +95,23 @@ app.get('/api/payloads', requireSession, (req, res) => {
 
 app.get('/api/payload/:id', requireSession, (req, res) => {
   const row = getPayload(req.params.id);
-  if (!row) return res.status(404).json({ error: 'Không tìm thấy payload' });
+  if (!row) return res.status(404).json({ error: 'Payload not found' });
 
   const allowed = db.prepare(
     'SELECT 1 FROM key_payloads WHERE license_id = ? AND payload_id = ?'
   ).get(req.session.license_id, row.id);
-  if (!allowed) return res.status(403).json({ error: 'Key không có quyền tải payload này' });
+  if (!allowed) return res.status(403).json({ error: 'Key does not own this payload' });
 
   if (row.is_folder) {
     const dir = path.join(uploadDir, String(row.id));
     if (!fs.existsSync(dir)) {
-      return res.status(404).json({ error: 'Thư mục payload không tồn tại' });
+      return res.status(404).json({ error: 'Payload folder not found' });
     }
     const files = [];
     for (const rel of listFolderFiles(dir)) {
       const abs = path.join(dir, rel);
       const buf = fs.readFileSync(abs);
-      const b64 = buf.toString('base64');
-      if (!/^[A-Za-z0-9+/]*={0,2}$/.test(b64)) {
-        console.error('[warn] base64 invalid for', rel);
-      }
-      files.push({ path: rel, data: b64, size: buf.length });
+      files.push({ path: rel, data: buf.toString('base64'), size: buf.length });
     }
     return res.json({
       is_folder: 1,
@@ -126,7 +122,7 @@ app.get('/api/payload/:id', requireSession, (req, res) => {
   }
 
   const fp = path.join(uploadDir, row.filename);
-  if (!fs.existsSync(fp)) return res.status(404).json({ error: 'File không tồn tại' });
+  if (!fs.existsSync(fp)) return res.status(404).json({ error: 'File not found' });
   const buf = fs.readFileSync(fp);
   res.json({ is_folder: 0, name: row.name, data: buf.toString('base64') });
 });
@@ -150,7 +146,7 @@ app.delete('/api/admin/keys/:id', requireAdmin, (req, res) => {
 });
 
 app.post('/api/admin/payloads', requireAdmin, upload.single('file'), (req, res) => {
-  if (!req.file) return res.status(400).json({ error: 'Thiếu file' });
+  if (!req.file) return res.status(400).json({ error: 'Missing file' });
   const name = (req.body.name || req.file.originalname).trim();
   const dest = path.join(uploadDir, req.file.filename);
   fs.renameSync(req.file.path, dest);
@@ -163,14 +159,14 @@ app.post('/api/admin/payloads', requireAdmin, upload.single('file'), (req, res) 
 });
 
 app.post('/api/admin/payloads/folder', requireAdmin, upload.single('file'), (req, res) => {
-  if (!req.file) return res.status(400).json({ error: 'Thiếu file zip' });
+  if (!req.file) return res.status(400).json({ error: 'Missing zip' });
 
   const entry = (req.body.entry || 'Launcher.exe').trim();
   const name = (req.body.name || req.file.originalname.replace(/\.zip$/i, '')).trim();
 
   if (!safeEntry(entry)) {
     fs.unlinkSync(req.file.path);
-    return res.status(400).json({ error: 'entry không hợp lệ' });
+    return res.status(400).json({ error: 'Invalid entry path' });
   }
 
   const info = db.prepare(
@@ -186,7 +182,7 @@ app.post('/api/admin/payloads/folder', requireAdmin, upload.single('file'), (req
     const zip = new AdmZip(req.file.path);
     zip.extractAllTo(dir, true);
   } catch (e) {
-    return res.status(500).json({ error: 'Giải nén thất bại: ' + e.message });
+    return res.status(500).json({ error: 'Unzip failed: ' + e.message });
   } finally {
     try { fs.unlinkSync(req.file.path); } catch (_) {}
   }
@@ -194,7 +190,7 @@ app.post('/api/admin/payloads/folder', requireAdmin, upload.single('file'), (req
   const entryFull = path.join(dir, entry);
   if (!fs.existsSync(entryFull)) {
     return res.status(400).json({
-      error: `Không tìm thấy "${entry}" trong zip. Có: ${fs.readdirSync(dir).join(', ')}`,
+      error: `Entry "${entry}" not found. Have: ${fs.readdirSync(dir).join(', ')}`,
     });
   }
 
@@ -219,7 +215,7 @@ app.delete('/api/admin/payloads/:id', requireAdmin, (req, res) => {
 
 app.post('/api/admin/key-payloads', requireAdmin, (req, res) => {
   const { key, payload_id } = req.body || {};
-  if (!key || !payload_id) return res.status(400).json({ error: 'Thiếu key hoặc payload_id' });
+  if (!key || !payload_id) return res.status(400).json({ error: 'Missing key or payload_id' });
   try {
     linkKeyPayload(key, payload_id);
     res.json({ ok: true });
@@ -229,16 +225,16 @@ app.post('/api/admin/key-payloads', requireAdmin, (req, res) => {
 });
 app.get('/api/admin/key-payloads/:key', requireAdmin, (req, res) => {
   const lic = getLicenseByKey(req.params.key);
-  if (!lic) return res.status(404).json({ error: 'Key không tồn tại' });
+  if (!lic) return res.status(404).json({ error: 'Key not found' });
   res.json(getPayloadsForLicense(lic.id));
 });
 
 app.get('/', (req, res) => {
-  res.json({ ok: true, service: 'license-server', version: '2.1' });
+  res.json({ ok: true, service: 'license-server', version: '2.2' });
 });
 
 app.listen(PORT, () => {
   console.log(`[server] listening on :${PORT}`);
   console.log(`[server] uploadDir = ${uploadDir}`);
-  console.log(`[server] ADMIN_KEY = ${ADMIN_KEY === 'CHANGE_ME_ADMIN_KEY' ? '(chưa đổi!)' : '***'}`);
+  console.log(`[server] ADMIN_KEY = ${ADMIN_KEY === 'CHANGE_ME_ADMIN_KEY' ? '(change me!)' : '***'}`);
 });
