@@ -1,4 +1,4 @@
-// db.js — SQLite cho license server, hỗ trợ payload dạng folder
+// db.js — SQLite license server, supports folder payloads
 const Database = require('better-sqlite3');
 const path = require('path');
 const crypto = require('crypto');
@@ -123,7 +123,7 @@ function getPayload(id) {
 }
 function linkKeyPayload(key, payloadId) {
   const lic = getLicenseByKey(key);
-  if (!lic) throw new Error('Key không tồn tại');
+  if (!lic) throw new Error('Key not found');
   db.prepare(
     'INSERT OR IGNORE INTO key_payloads (license_id, payload_id) VALUES (?, ?)'
   ).run(lic.id, payloadId);
