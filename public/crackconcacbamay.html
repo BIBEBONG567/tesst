@@ -1,86 +1,191 @@
 <!DOCTYPE html>
-<html>
+<html lang="vi">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Quản Trị Viên Giấy Phép</title>
 <style>
-  :root { --bg: #1a1614; --panel: #221d1a; --ink: #e8e0d8; --muted: #8a7e72; --accent: #c96f3a; --line: #322a25; }
-  * { box-sizing: border-box; }
-  body { margin: 0; padding: 48px 32px; background: var(--bg); color: var(--ink); font-family: 'Segoe UI', sans-serif; font-size: 14px; max-width: 1080px; margin: 0 auto; }
-  h1 { font-weight: 400; font-size: 26px; margin: 0 0 4px; }
-  .sub { color: var(--muted); font-size: 12px; margin-bottom: 32px; }
-  section { margin-bottom: 40px; }
-  h2 { font-size: 11px; font-weight: 600; text-transform: uppercase; color: var(--muted); margin: 0 0 16px; padding-bottom: 8px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; }
-  input, button, select { font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 8px 12px; }
-  button { cursor: pointer; background: var(--accent); color: #1a1614; font-weight: 600; }
-  button.quiet { background: transparent; color: var(--ink); }
-  button.danger { background: transparent; color: #c96f3a; border-color: #5a3423; }
-  .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
-  table { width: 100%; border-collapse: collapse; font-size: 13px; }
-  th { text-align: left; color: var(--muted); font-size: 11px; text-transform: uppercase; padding: 8px 10px; border-bottom: 1px solid var(--line); }
-  td { padding: 10px; border-bottom: 1px solid var(--line); }
-  code { font-family: Consolas, monospace; color: #d8a878; font-size: 12px; }
-  .badge { padding: 2px 8px; font-size: 11px; border-radius: 2px; }
-  .ok { color: #7a9a4a; border: 1px solid #3a4a2a; }
-  .off { color: #8a7e72; border: 1px solid var(--line); }
-  .out { background: var(--panel); padding: 14px; border-left: 2px solid var(--accent); font-family: Consolas, monospace; font-size: 12px; margin-top: 12px; white-space: pre-wrap; color: #d8a878; }
+:root{--bg:#141210;--panel:#1c1916;--ink:#f0e6dc;--dim:#a08a78;--accent:#e07830;--line:#3a2e24;--field:#221d18;--ok:#5cb85c;--danger:#d9534f}
+*{box-sizing:border-box}
+body{margin:0;padding:32px 16px;background:var(--bg);color:var(--ink);font-family:"Segoe UI",Arial,sans-serif;font-size:14px}
+.wrap{max-width:900px;margin:0 auto}
+h1{margin:0 0 4px;font-size:24px;font-weight:600}
+.sub{color:var(--dim);font-size:13px;margin-bottom:28px}
+h2{font-size:13px;letter-spacing:1.5px;color:var(--dim);text-transform:uppercase;border-bottom:1px solid var(--line);padding-bottom:8px;margin:28px 0 14px}
+.row{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
+input,select{background:var(--field);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:9px 12px;font:inherit;outline:none}
+input:focus{border-color:var(--accent)}
+input[type=number]{width:80px}
+button{font:inherit;background:var(--accent);color:#141210;border:none;border-radius:4px;padding:9px 16px;cursor:pointer;font-weight:600}
+button:hover{filter:brightness(1.1)}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button.ghost:hover{border-color:var(--accent);color:var(--accent)}
+button.danger{background:transparent;color:var(--danger);border:1px solid var(--danger)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line)}
+th{color:var(--dim);font-weight:500;font-size:11px;letter-spacing:1px;text-transform:uppercase}
+td button{padding:5px 10px;font-size:12px;margin-right:4px}
+.badge-ok{color:var(--ok);font-size:12px}
+.badge-off{color:var(--dim);font-size:12px}
+.msg{margin-top:10px;padding:10px 12px;border-left:3px solid var(--accent);background:var(--panel);font-size:13px;white-space:pre-wrap}
+.hidden{display:none}
 </style>
 </head>
 <body>
-<h1>Quản Trị Viên Giấy Phép</h1>
-<div class="sub">Tạo khóa · Liên kết HWID · Quản lý dữ liệu</div>
+<div class="wrap">
+  <h1>Quản Trị Viên Giấy Phép</h1>
+  <div class="sub">Tạo khóa · Liên kết HWID · Quản lý dữ liệu</div>
 
-<section id="login-section">
-  <h2>Đăng nhập</h2>
+  <h2>Tạo khóa</h2>
   <div class="row">
-    <input id="user" placeholder="Tài khoản" value="admin">
-    <input id="pass" placeholder="Mật khẩu" type="password">
-    <button onclick="login()">Đăng nhập</button>
+    <div><label style="display:block;font-size:11px;color:var(--dim);margin-bottom:4px">Số ngày</label>
+      <input type="number" id="days" value="30" min="1"></div>
+    <div><label style="display:block;font-size:11px;color:var(--dim);margin-bottom:4px">Số lượng</label>
+      <input type="number" id="count" value="1" min="1" max="100"></div>
+    <button onclick="createKeys()">Tạo</button>
   </div>
-</section>
 
-<div id="panel" style="display:none">
-  <section>
-    <h2>Tạo khóa</h2>
-    <div class="row">
-      <input id="days" type="number" value="30" style="width:100px"> <span style="color:var(--muted)">ngày</span>
-      <input id="count" type="number" value="5" style="width:80px"> <span style="color:var(--muted)">số lượng</span>
-      <button onclick="genKeys()">Tạo</button>
-    </div>
-    <div id="out-keys"></div>
-  </section>
+  <h2>Danh sách khóa</h2>
+  <table>
+    <thead><tr><th>Key</th><th>HWID</th><th>Hết hạn</th><th>Trạng thái</th><th>Hành động</th></tr></thead>
+    <tbody id="keysTbody"></tbody>
+  </table>
 
-  <section>
-    <h2>
-      Danh sách Khóa
-      <button class="danger" onclick="purgeRevokedKeys()" style="font-size:11px; padding:4px 8px;">Dọn dẹp Key đã thu hồi</button>
-    </h2>
-    <table id="keys-table">
-      <thead><tr><th>Key</th><th>HWID</th><th>Hết hạn</th><th>Trạng thái</th><th>Hành động</th></tr></thead>
-      <tbody></tbody>
-    </table>
-  </section>
+  <h2>Tải lên File EXE / Folder (ZIP)</h2>
+  <div class="row">
+    <div style="flex:1 1 200px"><label style="display:block;font-size:11px;color:var(--dim);margin-bottom:4px">Tên hiển thị</label>
+      <input type="text" id="pkgName" placeholder="KeyA-Pack" style="width:100%"></div>
+    <div><label style="display:block;font-size:11px;color:var(--dim);margin-bottom:4px">Entry (file chạy)</label>
+      <input type="text" id="pkgEntry" value="Launcher.exe" style="width:140px"></div>
+    <div><label style="display:block;font-size:11px;color:var(--dim);margin-bottom:4px">Chọn ZIP</label>
+      <input type="file" id="pkgFile" accept=".zip"></div>
+    <button onclick="uploadFolder()">Tải lên Folder</button>
+  </div>
+  <div id="uploadMsg" class="msg hidden"></div>
 
-  <section>
-    <h2>Tải lên File EXE (Payload)</h2>
-    <div class="row">
-      <input id="pname" placeholder="Tên hiển thị">
-      <input id="pfile" type="file" accept=".exe">
-      <button onclick="uploadPayload()">Tải lên</button>
-    </div>
-  </section>
-
-  <section>
-    <h2>Danh sách File EXE</h2>
-    <table id="payloads-table">
-      <thead><tr><th>ID</th><th>Tên</th><th>Tên File</th><th>Ngày tải</th><th>Hành động</th></tr></thead>
-      <tbody></tbody>
-    </table>
-  </section>
+  <h2>Danh sách File EXE / Folder</h2>
+  <table>
+    <thead><tr><th>ID</th><th>Tên</th><th>Tên file</th><th>Kiểu</th><th>Entry</th><th>Ngày tải</th><th>Hành động</th></tr></thead>
+    <tbody id="payloadTbody"></tbody>
+  </table>
 </div>
 
-<!-- ĐÂY LÀ DÒNG QUAN TRỌNG NHẤT ĐÃ ĐƯỢC SỬA -->
-<script src="crackconcacbamay.js"></script>
+<script>
+const ADMIN_KEY = prompt("Nhập ADMIN_KEY:") || "";
+if (!ADMIN_KEY) document.body.innerHTML = "<h2 style='color:red;padding:40px'>Thiếu ADMIN_KEY</h2>";
 
+async function api(path, opts={}) {
+  const r = await fetch(path, {
+    ...opts,
+    headers: { "x-admin-key": ADMIN_KEY, ...(opts.headers||{}) }
+  });
+  if (!r.ok) throw new Error(await r.text());
+  return r.json();
+}
+
+async function loadKeys() {
+  const list = await api("/api/admin/keys");
+  const tb = document.getElementById("keysTbody");
+  tb.innerHTML = "";
+  for (const k of list) {
+    const tr = document.createElement("tr");
+    const hwid = k.hwid ? k.hwid.slice(0,12)+"..." : "—";
+    const exp = k.expires_at ? new Date(k.expires_at).toLocaleString("vi-VN") : "—";
+    tr.innerHTML = `
+      <td>${k.key}</td>
+      <td title="${k.hwid||''}">${hwid}</td>
+      <td>${exp}</td>
+      <td>${k.active ? '<span class="badge-ok">Hoạt động</span>' : '<span class="badge-off">Khóa</span>'}</td>
+      <td>
+        <button class="ghost" onclick="resetHwid(${k.id})">Reset HWID</button>
+        <button class="danger" onclick="delKey(${k.id})">Xóa</button>
+      </td>`;
+    tb.appendChild(tr);
+  }
+}
+
+async function loadPayloads() {
+  const list = await api("/api/admin/payloads");
+  const tb = document.getElementById("payloadTbody");
+  tb.innerHTML = "";
+  for (const p of list) {
+    const tr = document.createElement("tr");
+    const date = new Date(p.uploaded_at).toLocaleString("vi-VN");
+    tr.innerHTML = `
+      <td>${p.id}</td>
+      <td>${p.name}</td>
+      <td>${p.filename||''}</td>
+      <td>${p.is_folder ? 'Folder' : 'File đơn'}</td>
+      <td>${p.entry||'—'}</td>
+      <td>${date}</td>
+      <td><button class="danger" onclick="delPayload(${p.id})">Xóa</button></td>`;
+    tb.appendChild(tr);
+  }
+}
+
+async function createKeys() {
+  const days = parseInt(document.getElementById("days").value)||30;
+  const count = parseInt(document.getElementById("count").value)||1;
+  for (let i=0;i<count;i++) {
+    await api("/api/admin/keys", {
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({days})
+    });
+  }
+  await loadKeys();
+}
+
+async function resetHwid(id) {
+  if (!confirm("Reset HWID cho key này?")) return;
+  await api(`/api/admin/keys/${id}/reset-hwid`, {method:"POST"});
+  await loadKeys();
+}
+
+async function delKey(id) {
+  if (!confirm("Xóa key này?")) return;
+  await api(`/api/admin/keys/${id}`, {method:"DELETE"});
+  await loadKeys();
+}
+
+async function delPayload(id) {
+  if (!confirm("Xóa payload này?")) return;
+  await api(`/api/admin/payloads/${id}`, {method:"DELETE"});
+  await loadPayloads();
+}
+
+async function uploadFolder() {
+  const file = document.getElementById("pkgFile").files[0];
+  if (!file) return alert("Chọn file ZIP trước");
+  const name = document.getElementById("pkgName").value.trim() || file.name.replace(/\.zip$/i,"");
+  const entry = document.getElementById("pkgEntry").value.trim() || "Launcher.exe";
+
+  const fd = new FormData();
+  fd.append("file", file);
+  fd.append("name", name);
+  fd.append("entry", entry);
+
+  const msg = document.getElementById("uploadMsg");
+  msg.classList.remove("hidden");
+  msg.textContent = "Đang upload & giải nén...";
+
+  try {
+    const r = await fetch("/api/admin/payloads/folder", {
+      method:"POST",
+      headers:{"x-admin-key": ADMIN_KEY},
+      body: fd
+    });
+    const txt = await r.text();
+    if (!r.ok) throw new Error(txt);
+    msg.textContent = "Upload OK: " + txt;
+    await loadPayloads();
+  } catch (e) {
+    msg.textContent = "Lỗi: " + e.message;
+  }
+}
+
+loadKeys();
+loadPayloads();
+</script>
 </body>
 </html>
