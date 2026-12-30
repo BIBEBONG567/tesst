@@ -10,7 +10,7 @@
 body{margin:0;padding:32px 16px;background:var(--bg);color:var(--ink);font-family:"Segoe UI",Arial,sans-serif;font-size:14px}
 .wrap{max-width:960px;margin:0 auto}
 h1{margin:0 0 4px;font-size:24px;font-weight:600}
-.sub{color:var(--dim);font-size:13px;margin-bottom:28px}
+.sub{color:var(--dim);font-size:13px;margin-bottom:20px}
 h2{font-size:13px;letter-spacing:1.5px;color:var(--dim);text-transform:uppercase;border-bottom:1px solid var(--line);padding-bottom:8px;margin:28px 0 14px}
 .row{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
 input,select{background:var(--field);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:9px 12px;font:inherit;outline:none}
@@ -29,12 +29,24 @@ td button{padding:5px 10px;font-size:12px;margin-right:4px}
 .badge-off{color:var(--dim);font-size:12px}
 .msg{margin-top:10px;padding:10px 12px;border-left:3px solid var(--accent);background:var(--panel);font-size:13px;white-space:pre-wrap}
 .hidden{display:none}
+.authbar{display:flex;gap:10px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px 14px;margin-bottom:24px;flex-wrap:wrap}
+.authbar input{flex:1 1 260px}
+.authstate{font-size:12px;color:var(--dim)}
+.authstate.ok{color:var(--ok)}
+.authstate.bad{color:var(--danger)}
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1>Quản Trị Viên Giấy Phép</h1>
   <div class="sub">Tạo khóa · Liên kết HWID · Quản lý dữ liệu</div>
+
+  <div class="authbar">
+    <label style="font-size:12px;color:var(--dim)">ADMIN_KEY:</label>
+    <input type="text" id="adminKeyInput" placeholder="nhập ADMIN_KEY trùng với biến trên Railway..." autocomplete="off">
+    <button onclick="saveAdminKey()">Lưu &amp; Kết nối</button>
+    <span id="authState" class="authstate">chưa kết nối</span>
+  </div>
 
   <h2>Tạo khóa</h2>
   <div class="row">
@@ -71,16 +83,54 @@ td button{padding:5px 10px;font-size:12px;margin-right:4px}
 </div>
 
 <script>
-const ADMIN_KEY = prompt("Nhập ADMIN_KEY:") || "";
-if (!ADMIN_KEY) document.body.innerHTML = "<h2 style='color:red;padding:40px'>Thiếu ADMIN_KEY</h2>";
+function getKey() {
+  return (localStorage.getItem("admin_key") || "").trim();
+}
+function setAuthState(txt, cls) {
+  const el = document.getElementById("authState");
+  el.textContent = txt;
+  el.className = "authstate " + (cls || "");
+}
 
 async function api(path, opts={}) {
+  const key = getKey();
+  if (!key) throw new Error("Chưa nhập ADMIN_KEY");
   const r = await fetch(path, {
     ...opts,
-    headers: { "x-admin-key": ADMIN_KEY, ...(opts.headers||{}) }
+    headers: { "x-admin-key": key, ...(opts.headers||{}) }
   });
-  if (!r.ok) throw new Error(await r.text());
+  if (r.status === 401) {
+    setAuthState("Sai ADMIN_KEY", "bad");
+    throw new Error("Unauthorized — sai ADMIN_KEY hoặc biến trên Railway khác");
+  }
+  if (!r.ok) {
+    const t = await r.text();
+    throw new Error(t || ("HTTP " + r.status));
+  }
   return r.json();
+}
+
+function saveAdminKey() {
+  const v = document.getElementById("adminKeyInput").value.trim();
+  localStorage.setItem("admin_key", v);
+  init();
+}
+
+async function init() {
+  document.getElementById("adminKeyInput").value = getKey();
+  if (!getKey()) {
+    setAuthState("chưa nhập key", "bad");
+    return;
+  }
+  setAuthState("đang kiểm tra...", "");
+  try {
+    await api("/api/admin/keys");
+    setAuthState("đã kết nối", "ok");
+    await loadKeys();
+    await loadPayloads();
+  } catch (e) {
+    setAuthState("lỗi: " + e.message, "bad");
+  }
 }
 
 async function loadKeys() {
@@ -124,32 +174,37 @@ async function loadPayloads() {
 }
 
 async function createKeys() {
-  const days = parseInt(document.getElementById("days").value)||30;
-  const count = parseInt(document.getElementById("count").value)||1;
-  await api("/api/admin/keys", {
-    method:"POST",
-    headers:{"Content-Type":"application/json"},
-    body: JSON.stringify({days, count})
-  });
-  await loadKeys();
+  try {
+    const days = parseInt(document.getElementById("days").value)||30;
+    const count = parseInt(document.getElementById("count").value)||1;
+    await api("/api/admin/keys", {
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({days, count})
+    });
+    await loadKeys();
+    setAuthState("đã tạo key", "ok");
+  } catch (e) {
+    alert("Lỗi tạo key: " + e.message);
+  }
 }
 
 async function resetHwid(id) {
   if (!confirm("Reset HWID cho key này?")) return;
-  await api(`/api/admin/keys/${id}/reset-hwid`, {method:"POST"});
-  await loadKeys();
+  try { await api(`/api/admin/keys/${id}/reset-hwid`, {method:"POST"}); await loadKeys(); }
+  catch (e) { alert(e.message); }
 }
 
 async function delKey(id) {
   if (!confirm("Xóa key này?")) return;
-  await api(`/api/admin/keys/${id}`, {method:"DELETE"});
-  await loadKeys();
+  try { await api(`/api/admin/keys/${id}`, {method:"DELETE"}); await loadKeys(); }
+  catch (e) { alert(e.message); }
 }
 
 async function delPayload(id) {
   if (!confirm("Xóa payload này?")) return;
-  await api(`/api/admin/payloads/${id}`, {method:"DELETE"});
-  await loadPayloads();
+  try { await api(`/api/admin/payloads/${id}`, {method:"DELETE"}); await loadPayloads(); }
+  catch (e) { alert(e.message); }
 }
 
 async function uploadFolder() {
@@ -157,7 +212,6 @@ async function uploadFolder() {
   if (!file) return alert("Chọn file ZIP trước");
   const name = document.getElementById("pkgName").value.trim() || file.name.replace(/\.zip$/i,"");
   const entry = document.getElementById("pkgEntry").value.trim() || "Launcher.exe";
-
   const fd = new FormData();
   fd.append("file", file);
   fd.append("name", name);
@@ -166,14 +220,14 @@ async function uploadFolder() {
   const msg = document.getElementById("uploadMsg");
   msg.classList.remove("hidden");
   msg.textContent = "Đang upload & giải nén...";
-
   try {
     const r = await fetch("/api/admin/payloads/folder", {
       method:"POST",
-      headers:{"x-admin-key": ADMIN_KEY},
+      headers:{"x-admin-key": getKey()},
       body: fd
     });
     const txt = await r.text();
+    if (r.status === 401) throw new Error("Unauthorized — sai ADMIN_KEY");
     if (!r.ok) throw new Error(txt);
     msg.textContent = "Upload OK: " + txt;
     await loadPayloads();
@@ -182,8 +236,7 @@ async function uploadFolder() {
   }
 }
 
-loadKeys();
-loadPayloads();
+init();
 </script>
 </body>
 </html>
